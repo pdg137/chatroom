@@ -9,8 +9,9 @@ feature 'basic chat', type: :feature, js: true do
     visit new_room_path
     click_button 'Create Room'
 
+    expect(page).to have_css('#chat_input')
     room_url = current_url
-    expect(page).to have_css('#chat_input', wait: 5)
+    expect(room_url).to match(/key=[0-9a-f]{8}$/) # hex key
 
     fill_in 'chat_input', with: '/nick Alice'
     click_button 'Say'
@@ -19,8 +20,6 @@ feature 'basic chat', type: :feature, js: true do
     fill_in 'chat_input', with: 'Hi there'
     click_button 'Say'
     expect_chat_history_to_include('Alice said: Hi there')
-
-    visit room_url
   end
 
   it 'remembers nickname across disconnections' do
