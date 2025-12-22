@@ -1,6 +1,6 @@
 require 'dictionary'
 
-class Game < ApplicationRecord
+class Room < ApplicationRecord
   validates :log, presence: true
 
   def hidden_letters

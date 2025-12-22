@@ -1,0 +1,77 @@
+class RoomsController < ApplicationController
+  before_action :set_room, only: %i[ show edit update destroy ]
+
+  # GET /rooms or /rooms.json
+  def index
+    @rooms = Room.all
+  end
+
+  # GET /rooms/1 or /rooms/1.json
+  def show
+  end
+
+  # GET /rooms/new
+  def new
+    @room = Room.new(
+      log: 'A'*9 + 'B'*2 + 'C'*2 + 'D'*4 + 'E'*12 +
+      'F'*2 + 'G'*3 + 'H'*2 + 'I'*9 + 'J'*1 +
+      'K'*1 + 'L'*4 + 'M'*2 + 'N'*6 + 'O'*8 +
+      'P'*2 + 'Q'*1 + 'R'*6 + 'S'*4 + 'T'*6 +
+      'U'*4 + 'V'*2 + 'W'*2 + 'X'*1 + 'Y'*2 +
+      'Z'*1
+    )
+  end
+
+  # GET /rooms/1/edit
+  def edit
+  end
+
+  # POST /rooms or /rooms.json
+  def create
+    @room = Room.new(room_params)
+
+    respond_to do |format|
+      if @room.save
+        format.html { redirect_to @room, notice: "Room was successfully created." }
+        format.json { render :show, status: :created, location: @room }
+      else
+        format.html { render :new, status: :unprocessable_entity }
+        format.json { render json: @room.errors, status: :unprocessable_entity }
+      end
+    end
+  end
+
+  # PATCH/PUT /rooms/1 or /rooms/1.json
+  def update
+    respond_to do |format|
+      if @room.update(room_params)
+        format.html { redirect_to @room, notice: "Room was successfully updated." }
+        format.json { render :show, status: :ok, location: @room }
+      else
+        format.html { render :edit, status: :unprocessable_entity }
+        format.json { render json: @room.errors, status: :unprocessable_entity }
+      end
+    end
+  end
+
+  # DELETE /rooms/1 or /rooms/1.json
+  def destroy
+    @room.destroy!
+
+    respond_to do |format|
+      format.html { redirect_to rooms_path, status: :see_other, notice: "Room was successfully destroyed." }
+      format.json { head :no_content }
+    end
+  end
+
+  private
+    # Use callbacks to share common setup or constraints between actions.
+    def set_room
+      @room = Room.find(params.expect(:id))
+    end
+
+    # Only allow a list of trusted parameters through.
+    def room_params
+      params.require(:room).permit(:log)
+    end
+end

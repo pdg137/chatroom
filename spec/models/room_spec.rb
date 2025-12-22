@@ -1,7 +1,7 @@
 require 'rails_helper'
 
-RSpec.describe Game, type: :model do
-  subject { Game.new(log: log) }
+RSpec.describe Room, type: :model do
+  subject { Room.new(log: log) }
   let(:log) { '' }
 
   describe '#is_within?' do
@@ -107,7 +107,7 @@ END
     end
   end
 
-  context 'longer game' do
+  context 'longer room' do
     let(:log) { <<END }
 ABCDEFG
 Alice+A
@@ -146,27 +146,26 @@ END
   end
 
   describe '#flip' do
-    let(:game) { Game.new(log: "ABCD") }
+    let(:room) { Room.new(log: "ABCD") }
 
     it 'appends a flip command and reveals a hidden letter' do
-      result = game.flip('Alice')
+      result = room.flip('Alice')
       expect(result).to match(/^[A-D]$/)
-      expect(game.log.split("\n").last).to eq("Alice+#{result}")
+      expect(room.log.split("\n").last).to eq("Alice+#{result}")
 
       flipped_letter = result.split('+').last
-      expect(game.visible_letters).to include(flipped_letter)
-      expect(game.hidden_letters).not_to include(flipped_letter)
+      expect(room.visible_letters).to include(flipped_letter)
+      expect(room.hidden_letters).not_to include(flipped_letter)
     end
 
     it 'raises when no hidden letters remain' do
-      empty_game = Game.new(log: "ABCD\nAlice+A\nAlice+B\nAlice+C\nAlice+D")
-      expect { empty_game.flip('Alice') }.to raise_error(LogError, /no hidden letters/i)
+      empty_room = Room.new(log: "ABCD\nAlice+A\nAlice+B\nAlice+C\nAlice+D")
+      expect { empty_room.flip('Alice') }.to raise_error(LogError, /no hidden letters/i)
     end
   end
 
-end
   describe '#try_steal' do
-    subject(:game) { Game.create!(log: log) }
+    subject(:room) { Room.create!(log: log) }
     let(:log) do
       <<~LOG
         ABCDE
@@ -185,35 +184,35 @@ end
 
     it 'returns false when the dictionary rejects the word' do
       allow(dictionary).to receive(:check).with('BEAD').and_return(false)
-      expect(game.try_steal('BEAD')).to be(false)
+      expect(room.try_steal('BEAD')).to be(false)
     end
 
     it 'returns false when the word cannot be formed' do
       allow(dictionary).to receive(:check).with('ABCD').and_return(true)
-      expect(game.try_steal('ABCD')).to be(false)
+      expect(room.try_steal('ABCD')).to be(false)
     end
 
     it 'returns false for blank input without hitting the dictionary' do
       expect(dictionary).not_to receive(:check)
-      expect(game.try_steal('   ')).to be(false)
+      expect(room.try_steal('   ')).to be(false)
     end
 
     it 'returns false for short words without hitting the dictionary' do
       expect(dictionary).not_to receive(:check)
-      expect(game.try_steal('ABS')).to be(false)
+      expect(room.try_steal('ABS')).to be(false)
     end
 
     it 'returns true without mutating state when the word can be formed' do
       allow(dictionary).to receive(:check).with('BEAD').and_return(true)
-      original_visible = game.visible_letters.dup
+      original_visible = room.visible_letters.dup
 
-      expect(game.try_steal('BEAD')).to be(true)
-      expect(game.visible_letters).to eq(original_visible)
+      expect(room.try_steal('BEAD')).to be(true)
+      expect(room.visible_letters).to eq(original_visible)
     end
   end
 
   describe '#play_word' do
-    subject(:game) { Game.create!(log: log) }
+    subject(:room) { Room.create!(log: log) }
     let(:log) do
       <<~LOG
         ABCDE
@@ -224,17 +223,18 @@ end
     end
 
     it 'returns false when the word cannot be formed' do
-      expect(game.play_word('Alice', 'ABCD')).to be(false)
+      expect(room.play_word('Alice', 'ABCD')).to be(false)
     end
 
     it 'appends the word to the log when successful' do
-      game.visible_letters
+      room.visible_letters
       expect {
-        game.play_word('Alice', 'CAB')
+        room.play_word('Alice', 'CAB')
       }.to change {
-        game.reload.log.lines.reject { |line| line.strip.empty? }.size
+        room.reload.log.lines.reject { |line| line.strip.empty? }.size
       }.by(1)
 
-      expect(game.log).to include("Alice:CAB")
+      expect(room.log).to include("Alice:CAB")
     end
   end
+end

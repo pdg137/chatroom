@@ -1,4 +1,4 @@
-This is currently an implementation of the game "anagrams" in Ruby on
+This was originally an implementation of the game "anagrams" in Ruby on
 Rails. It's a personal experimental project to help me learn modern
 Javascript techniques such as Websockets, ES6, Import maps, and Turbo.
 
@@ -28,5 +28,5 @@ Philosophy:
 Structure:
 
 User commands in app/channels/chat_channel.rb
-Game logic in app/models/game.rb
-Main controller logic in app/controllers/games_controller.rb
+Room logic in app/models/room.rb
+Main controller logic in app/controllers/rooms_controller.rb

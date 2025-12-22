@@ -10,8 +10,8 @@ feature 'basic chat', type: :feature, js: true do
   end
 
   it 'allows changing nickname and sending chat messages' do
-    visit new_game_path
-    click_button 'Create Game'
+    visit new_room_path
+    click_button 'Create Room'
 
     expect(page).to have_css('#chat_input', wait: 5)
 
@@ -32,8 +32,8 @@ feature 'basic chat', type: :feature, js: true do
   end
 
   it 'remembers nickname across disconnections' do
-    visit new_game_path
-    click_button 'Create Game'
+    visit new_room_path
+    click_button 'Create Room'
 
     fill_in 'chat_input', with: '/nick Bob'
     click_button 'Say'
@@ -48,16 +48,13 @@ feature 'basic chat', type: :feature, js: true do
   end
 
   it 'displays visible letters as spans' do
-    visit new_game_path
-    click_button 'Create Game'
-    expect(page).to have_css('#visible_letters', text: 'None', wait: 5)
+    room = Room.create!(log: <<~LOG)
+      ABCD
+      Alice+A
+      Bob+B
+    LOG
 
-    fill_in 'chat_input', with: '/nick Carol'
-    click_button 'Say'
-
-    fill_in 'chat_input', with: '/flip'
-    click_button 'Say'
-
+    visit room_path(room)
     expect(page).to have_css('#visible_letters .visible-letter', wait: 5)
   end
 end

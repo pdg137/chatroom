@@ -12,9 +12,9 @@ require 'rails_helper'
 # of tools you can use to make these specs even more expressive, but we're
 # sticking to rails and rspec-rails APIs to keep things simple and stable.
 
-RSpec.describe "/games", type: :request do
+RSpec.describe "/rooms", type: :request do
   # This should return the minimal set of attributes required to create a valid
-  # Game. As you add validations to Game, be sure to
+  # Room. As you add validations to Room, be sure to
   # adjust the attributes here as well.
   let(:valid_attributes) {
     { log: 'ABCD' }
@@ -26,58 +26,58 @@ RSpec.describe "/games", type: :request do
 
   describe "GET /index" do
     it "renders a successful response" do
-      Game.create! valid_attributes
-      get games_url
+      Room.create! valid_attributes
+      get rooms_url
       expect(response).to be_successful
     end
   end
 
   describe "GET /show" do
     it "renders a successful response" do
-      game = Game.create! valid_attributes
-      get game_url(game)
+      room = Room.create! valid_attributes
+      get room_url(room)
       expect(response).to be_successful
     end
   end
 
   describe "GET /new" do
     it "renders a successful response" do
-      get new_game_url
+      get new_room_url
       expect(response).to be_successful
     end
   end
 
   describe "GET /edit" do
     it "renders a successful response" do
-      game = Game.create! valid_attributes
-      get edit_game_url(game)
+      room = Room.create! valid_attributes
+      get edit_room_url(room)
       expect(response).to be_successful
     end
   end
 
   describe "POST /create" do
     context "with valid parameters" do
-      it "creates a new Game" do
+      it "creates a new Room" do
         expect {
-          post games_url, params: { game: valid_attributes }
-        }.to change(Game, :count).by(1)
+          post rooms_url, params: { room: valid_attributes }
+        }.to change(Room, :count).by(1)
       end
 
-      it "redirects to the created game" do
-        post games_url, params: { game: valid_attributes }
-        expect(response).to redirect_to(game_url(Game.last))
+      it "redirects to the created room" do
+        post rooms_url, params: { room: valid_attributes }
+        expect(response).to redirect_to(room_url(Room.last))
       end
     end
 
     context "with invalid parameters" do
-      it "does not create a new Game" do
+      it "does not create a new Room" do
         expect {
-          post games_url, params: { game: invalid_attributes }
-        }.to change(Game, :count).by(0)
+          post rooms_url, params: { room: invalid_attributes }
+        }.to change(Room, :count).by(0)
       end
 
       it "renders a response with 422 status (i.e. to display the 'new' template)" do
-        post games_url, params: { game: invalid_attributes }
+        post rooms_url, params: { room: invalid_attributes }
         expect(response).to have_http_status(:unprocessable_entity)
       end
     end
@@ -89,42 +89,42 @@ RSpec.describe "/games", type: :request do
         { log: 'XYZ' }
       }
 
-      it "updates the requested game" do
-        game = Game.create! valid_attributes
-        patch game_url(game), params: { game: new_attributes }
-        game.reload
+      it "updates the requested room" do
+        room = Room.create! valid_attributes
+        patch room_url(room), params: { room: new_attributes }
+        room.reload
         #skip("Add assertions for updated state")
       end
 
-      it "redirects to the game" do
-        game = Game.create! valid_attributes
-        patch game_url(game), params: { game: new_attributes }
-        game.reload
-        expect(response).to redirect_to(game_url(game))
+      it "redirects to the room" do
+        room = Room.create! valid_attributes
+        patch room_url(room), params: { room: new_attributes }
+        room.reload
+        expect(response).to redirect_to(room_url(room))
       end
     end
 
     context "with invalid parameters" do
       it "renders a response with 422 status (i.e. to display the 'edit' template)" do
-        game = Game.create! valid_attributes
-        patch game_url(game), params: { game: invalid_attributes }
+        room = Room.create! valid_attributes
+        patch room_url(room), params: { room: invalid_attributes }
         expect(response).to have_http_status(:unprocessable_entity)
       end
     end
   end
 
   describe "DELETE /destroy" do
-    it "destroys the requested game" do
-      game = Game.create! valid_attributes
+    it "destroys the requested room" do
+      room = Room.create! valid_attributes
       expect {
-        delete game_url(game)
-      }.to change(Game, :count).by(-1)
+        delete room_url(room)
+      }.to change(Room, :count).by(-1)
     end
 
-    it "redirects to the games list" do
-      game = Game.create! valid_attributes
-      delete game_url(game)
-      expect(response).to redirect_to(games_url)
+    it "redirects to the rooms list" do
+      room = Room.create! valid_attributes
+      delete room_url(room)
+      expect(response).to redirect_to(rooms_url)
     end
   end
 end
