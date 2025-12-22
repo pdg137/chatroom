@@ -10,7 +10,7 @@
 </div>
 
 <div class="room">
-  <div id="chat" data-room="room-<%= @room.id %>">
+  <div id="chat" data-room="room-<%= @room.id %>" data-room-secret="<%= @room.secret_key %>">
     <label for="chat_output">Chat</label><br>
     <textarea id="chat_output" style="width: 500px; height: 200px;" readonly></textarea><br>
     <input type="text" id="chat_input" style="width: 400px;">

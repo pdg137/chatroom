@@ -1,5 +1,6 @@
 class RoomsController < ApplicationController
   before_action :set_room, only: %i[ show edit update destroy ]
+  before_action :require_room_secret_key, only: %i[show]
 
   # GET /rooms or /rooms.json
   def index
@@ -32,7 +33,7 @@ class RoomsController < ApplicationController
 
     respond_to do |format|
       if @room.save
-        format.html { redirect_to @room, notice: "Room was successfully created." }
+        format.html { redirect_to room_path(@room, key: @room.secret_key), notice: "Room was successfully created." }
         format.json { render :show, status: :created, location: @room }
       else
         format.html { render :new, status: :unprocessable_entity }
@@ -45,7 +46,7 @@ class RoomsController < ApplicationController
   def update
     respond_to do |format|
       if @room.update(room_params)
-        format.html { redirect_to @room, notice: "Room was successfully updated." }
+        format.html { redirect_to room_path(@room, key: @room.secret_key), notice: "Room was successfully updated." }
         format.json { render :show, status: :ok, location: @room }
       else
         format.html { render :edit, status: :unprocessable_entity }
@@ -73,5 +74,20 @@ class RoomsController < ApplicationController
     # Only allow a list of trusted parameters through.
     def room_params
       params.require(:room).permit(:log)
+    end
+
+    def require_room_secret_key
+      provided_key = params[:key].to_s.downcase
+      unless valid_secret_key?(provided_key) && secure_compare(@room.secret_key, provided_key)
+        head :not_found
+      end
+    end
+
+    def valid_secret_key?(value)
+      value.match?(/\A[0-9a-f]{8}\z/)
+    end
+
+    def secure_compare(expected, actual)
+      ActiveSupport::SecurityUtils.secure_compare(expected, actual)
     end
 end

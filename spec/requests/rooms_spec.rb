@@ -33,10 +33,22 @@ RSpec.describe "/rooms", type: :request do
   end
 
   describe "GET /show" do
-    it "renders a successful response" do
+    it "renders a successful response with the correct key" do
+      room = Room.create! valid_attributes
+      get room_url(room, key: room.secret_key)
+      expect(response).to be_successful
+    end
+
+    it "returns not found when the key is missing" do
       room = Room.create! valid_attributes
       get room_url(room)
-      expect(response).to be_successful
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "returns not found when the key is wrong" do
+      room = Room.create! valid_attributes
+      get room_url(room, key: 'deadbeef')
+      expect(response).to have_http_status(:not_found)
     end
   end
 
@@ -65,7 +77,7 @@ RSpec.describe "/rooms", type: :request do
 
       it "redirects to the created room" do
         post rooms_url, params: { room: valid_attributes }
-        expect(response).to redirect_to(room_url(Room.last))
+        expect(response).to redirect_to(room_url(Room.last, key: Room.last.secret_key))
       end
     end
 
@@ -100,7 +112,7 @@ RSpec.describe "/rooms", type: :request do
         room = Room.create! valid_attributes
         patch room_url(room), params: { room: new_attributes }
         room.reload
-        expect(response).to redirect_to(room_url(room))
+        expect(response).to redirect_to(room_url(room, key: room.secret_key))
       end
     end
 

@@ -9,6 +9,7 @@ feature 'basic chat', type: :feature, js: true do
     visit new_room_path
     click_button 'Create Room'
 
+    room_url = current_url
     expect(page).to have_css('#chat_input', wait: 5)
 
     fill_in 'chat_input', with: '/nick Alice'
@@ -18,18 +19,21 @@ feature 'basic chat', type: :feature, js: true do
     fill_in 'chat_input', with: 'Hi there'
     click_button 'Say'
     expect_chat_history_to_include('Alice said: Hi there')
+
+    visit room_url
   end
 
   it 'remembers nickname across disconnections' do
     visit new_room_path
     click_button 'Create Room'
 
+    room_url = current_url
     fill_in 'chat_input', with: '/nick Bob'
     click_button 'Say'
     expect_chat_history_to_include('Someone set nickname to Bob')
 
     # Simulate disconnect by refreshing the page (new websocket connection, same cookie)
-    visit current_path
+    visit room_url
 
     fill_in 'chat_input', with: 'Hello again'
     click_button 'Say'

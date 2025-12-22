@@ -1,9 +1,9 @@
 import consumer from "channels/consumer"
 
 export class ChatChannel {
-    constructor(room) {
+    constructor(room, secretKey) {
         this.channel = consumer.subscriptions.create(
-            {channel: "ChatChannel", room: room },
+            {channel: "ChatChannel", room: room, secret_key: secretKey },
             {
                 connected() { },
                 disconnected() { },

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_02_05_120000) do
+ActiveRecord::Schema[8.0].define(version: 2025_02_05_121500) do
   create_table "chat_lines", force: :cascade do |t|
     t.integer "room_id", null: false
     t.text "message", null: false
@@ -24,6 +24,8 @@ ActiveRecord::Schema[8.0].define(version: 2025_02_05_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.text "log", default: "", null: false
+    t.string "secret_key", null: false
+    t.index ["secret_key"], name: "index_rooms_on_secret_key", unique: true
   end
 
   add_foreign_key "chat_lines", "rooms"

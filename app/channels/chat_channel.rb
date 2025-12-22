@@ -12,6 +12,8 @@ class ChatChannel < ApplicationCable::Channel
   HELP
 
   def subscribed
+    connection.reject_unauthorized_connection unless room
+
     stream_from room_stream
     send_history
     broadcast "#{nickname} connected.", persist: false
@@ -97,7 +99,7 @@ class ChatChannel < ApplicationCable::Channel
   end
 
   def room
-    @room ||= Room.find(room_id)
+    @room ||= Room.find_by(id: room_id, secret_key: secret_key_param)
   end
 
   def room_id
@@ -106,6 +108,10 @@ class ChatChannel < ApplicationCable::Channel
 
   def room_stream
     params[:room]
+  end
+
+  def secret_key_param
+    params[:secret_key].to_s.downcase
   end
 
   def send_history

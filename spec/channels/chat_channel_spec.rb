@@ -4,7 +4,8 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
   self._connection_class = ApplicationCable::Connection
 
   let(:websocket) { instance_double(ActionCable::Connection::WebSocket, transmit: nil) }
-  let(:room_record) { Room.create!(log: 'ABCD') }
+  let(:room_record) { Room.create!(log: 'ABCD', secret_key: 'feedface') }
+  let(:room_secret) { room_record.secret_key }
 
   before do
     connect
@@ -15,11 +16,17 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
 
   let(:room_identifier) { "room-#{room_record.id}" }
 
+  it 'rejects subscriptions with an invalid secret key' do
+    expect {
+      subscribe room: room_identifier, secret_key: 'deadbeef'
+    }.to raise_error(ActionCable::Connection::Authorization::UnauthorizedError)
+  end
+
   it 'streams from the room, broadcasts a connect message, and sends the motd with status' do
     allow(connection).to receive(:transmit)
 
     expect {
-      subscribe room: room_identifier
+      subscribe room: room_identifier, secret_key: room_secret
     }.to have_broadcasted_to(room_identifier).with(chat: 'Someone connected.')
 
     expect(subscription).to have_stream_from(room_identifier)
@@ -35,7 +42,7 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
     room_record.chat_lines.create!(message: 'Another line')
     allow(connection).to receive(:transmit)
 
-    subscribe room: room_identifier
+    subscribe room: room_identifier, secret_key: room_secret
 
     identifier = subscription.instance_variable_get(:@identifier)
 
@@ -56,7 +63,7 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
   end
 
   it 'broadcasts a disconnect message when unsubscribed' do
-    subscribe room: room_identifier
+    subscribe room: room_identifier, secret_key: room_secret
     expect {
       unsubscribe
     }.to have_broadcasted_to(room_identifier).with(chat: 'Someone disconnected.')
@@ -64,7 +71,7 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
 
   it 'does not persist connect or disconnect messages' do
     expect {
-      subscribe room: room_identifier
+      subscribe room: room_identifier, secret_key: room_secret
     }.not_to change { room_record.reload.chat_lines.count }
 
     expect {
@@ -73,7 +80,7 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
   end
 
   it 'broadcasts messages' do
-    subscribe room: room_identifier
+    subscribe room: room_identifier, secret_key: room_secret
     allow(subscription.connection).to receive(:nickname) { 'Angela' }
 
     expect {
@@ -82,7 +89,7 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
   end
 
   it 'persists each broadcast message' do
-    subscribe room: room_identifier
+    subscribe room: room_identifier, secret_key: room_secret
     allow(subscription.connection).to receive(:nickname) { 'Angela' }
 
     expect {
@@ -93,7 +100,7 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
   end
 
   it 'changes nickname with /nick and uses it for subsequent messages' do
-    subscribe room: room_identifier
+    subscribe room: room_identifier, secret_key: room_secret
     allow(subscription.connection).to receive(:transmit)
     expect {
       perform :say, message: '/nick Alice'
@@ -113,7 +120,7 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
   end
 
   it 'shows help text for /help' do
-    subscribe room: room_identifier
+    subscribe room: room_identifier, secret_key: room_secret
     allow(subscription.connection).to receive(:transmit)
 
     perform :say, message: '/help'
@@ -125,7 +132,7 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
   end
 
   it 'allows nicknames with digits' do
-    subscribe room: room_identifier
+    subscribe room: room_identifier, secret_key: room_secret
     allow(subscription.connection).to receive(:transmit)
 
     perform :say, message: 'Howdy'
@@ -144,7 +151,7 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
   end
 
   it 'rejects nicknames containing underscores' do
-    subscribe room: room_identifier
+    subscribe room: room_identifier, secret_key: room_secret
     allow(subscription.connection).to receive(:transmit)
 
     expect {
@@ -158,7 +165,7 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
   end
 
   it 'rejects nicknames containing spaces' do
-    subscribe room: room_identifier
+    subscribe room: room_identifier, secret_key: room_secret
     allow(subscription.connection).to receive(:transmit)
 
     expect {
@@ -179,7 +186,7 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
   end
 
   it 'gives an error for unknown commands' do
-    subscribe room: room_identifier
+    subscribe room: room_identifier, secret_key: room_secret
     allow(subscription.connection).to receive(:transmit)
 
     expect {

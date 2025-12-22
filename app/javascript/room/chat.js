@@ -1,7 +1,8 @@
 import * as Channels from "channels"
 
 const room = $("#chat").data("room")
-const chat_channel = new Channels.ChatChannel(room)
+const secretKey = $("#chat").data("roomSecret")
+const chat_channel = new Channels.ChatChannel(room, secretKey)
 const chatOutput = $("#chat_output")
 
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365 // 1 year
