@@ -1,4 +1,6 @@
 class RoomsController < ApplicationController
+  helper_method :webpush_public_key
+
   before_action :set_room, only: %i[ show edit update destroy ]
   before_action :require_room_secret_key, only: %i[show]
 
@@ -9,6 +11,7 @@ class RoomsController < ApplicationController
 
   # GET /rooms/1 or /rooms/1.json
   def show
+    @webpush_public_key = webpush_public_key
   end
 
   # GET /rooms/new
@@ -89,5 +92,9 @@ class RoomsController < ApplicationController
 
     def secure_compare(expected, actual)
       ActiveSupport::SecurityUtils.secure_compare(expected, actual)
+    end
+
+    def webpush_public_key
+      Rails.application.config.x.webpush[:public_key].presence
     end
 end

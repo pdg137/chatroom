@@ -13,7 +13,7 @@ let
 
   gemset = import ./build_gemset.nix pkgs {
     # If you update Gemfile.lock, you will need to revise this hash.
-    hash = "sha256-+aAFCXtwutb+AdRVNdR8nwjFHrqwTtAen492l3IWpA0=";
+    hash = "sha256-P06umCS/393eA7+BGiL1TOtplj6Z63s20HGJELLXtVk=";
     gemfile = ./Gemfile;
     lockfile = ./Gemfile.lock;
   };

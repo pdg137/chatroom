@@ -2,6 +2,7 @@ require 'securerandom'
 
 class Room < ApplicationRecord
   has_many :chat_lines, dependent: :destroy
+  has_many :notification_subscriptions, dependent: :destroy
 
   validates :log, presence: true
   validates :secret_key, presence: true, length: { is: 8 }, format: { with: /\A[0-9a-f]{8}\z/ }, uniqueness: true

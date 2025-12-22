@@ -2,6 +2,11 @@
 
 <%= render @room %>
 
+<p>
+  Share this link to invite others:
+  <code><%= room_url(@room, key: @room.secret_key) %></code>
+</p>
+
 <div>
   <%= link_to "Edit this room", edit_room_path(@room) %> |
   <%= link_to "Back to rooms", rooms_path %>
@@ -10,7 +15,20 @@
 </div>
 
 <div class="room">
-  <div id="chat" data-room="room-<%= @room.id %>" data-room-secret="<%= @room.secret_key %>">
+  <div class="chat-notification-controls">
+    <button id="chat_subscribe" type="button">Enable notifications</button>
+    <button id="chat_unsubscribe" type="button" disabled>Disable notifications</button>
+    <span id="chat_notification_status"></span>
+  </div>
+
+  <div
+    id="chat"
+    data-room="room-<%= @room.id %>"
+    data-room-id="<%= @room.id %>"
+    data-room-secret="<%= @room.secret_key %>"
+    data-subscription-url="<%= room_notification_subscription_path(@room, key: @room.secret_key) %>"
+    data-vapid-key="<%= @webpush_public_key %>"
+  >
     <label for="chat_output">Chat</label><br>
     <textarea id="chat_output" style="width: 500px; height: 200px;" readonly></textarea><br>
     <input type="text" id="chat_input" style="width: 400px;">

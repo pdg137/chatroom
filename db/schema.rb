@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_02_05_121500) do
+ActiveRecord::Schema[8.0].define(version: 2025_02_05_123000) do
   create_table "chat_lines", force: :cascade do |t|
     t.integer "room_id", null: false
     t.text "message", null: false
@@ -18,6 +18,17 @@ ActiveRecord::Schema[8.0].define(version: 2025_02_05_121500) do
     t.datetime "updated_at", null: false
     t.index ["room_id", "created_at"], name: "index_chat_lines_on_room_id_and_created_at"
     t.index ["room_id"], name: "index_chat_lines_on_room_id"
+  end
+
+  create_table "notification_subscriptions", force: :cascade do |t|
+    t.integer "room_id", null: false
+    t.text "endpoint", null: false
+    t.text "p256dh_key", null: false
+    t.text "auth_key", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["endpoint"], name: "index_notification_subscriptions_on_endpoint", unique: true
+    t.index ["room_id"], name: "index_notification_subscriptions_on_room_id"
   end
 
   create_table "rooms", force: :cascade do |t|
@@ -29,4 +40,5 @@ ActiveRecord::Schema[8.0].define(version: 2025_02_05_121500) do
   end
 
   add_foreign_key "chat_lines", "rooms"
+  add_foreign_key "notification_subscriptions", "rooms"
 end
