@@ -2,7 +2,7 @@ require 'rails_helper'
 
 RSpec.describe "rooms/edit", type: :view do
   let(:room) {
-    Room.create!(log: 'ABCD')
+    Room.create!
   }
 
   before(:each) do

@@ -2,7 +2,7 @@ require 'rails_helper'
 
 RSpec.describe "rooms/show", type: :view do
   before do
-    assign(:room, Room.create!(log: 'ABCD'))
+    assign(:room, Room.create!)
   end
 
   it "renders the destroy button" do

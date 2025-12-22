@@ -4,7 +4,7 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
   self._connection_class = ApplicationCable::Connection
 
   let(:websocket) { instance_double(ActionCable::Connection::WebSocket, transmit: nil) }
-  let(:room_record) { Room.create!(log: 'ABCD', secret_key: 'feedface') }
+  let(:room_record) { Room.create!(secret_key: 'feedface') }
   let(:room_secret) { room_record.secret_key }
 
   before do

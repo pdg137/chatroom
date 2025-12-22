@@ -16,13 +16,7 @@ RSpec.describe "/rooms", type: :request do
   # This should return the minimal set of attributes required to create a valid
   # Room. As you add validations to Room, be sure to
   # adjust the attributes here as well.
-  let(:valid_attributes) {
-    { log: 'ABCD' }
-  }
-
-  let(:invalid_attributes) {
-    { log: '' }
-  }
+  let(:valid_attributes) { {} }
 
   describe "GET /index" do
     it "renders a successful response" do
@@ -81,25 +75,11 @@ RSpec.describe "/rooms", type: :request do
       end
     end
 
-    context "with invalid parameters" do
-      it "does not create a new Room" do
-        expect {
-          post rooms_url, params: { room: invalid_attributes }
-        }.to change(Room, :count).by(0)
-      end
-
-      it "renders a response with 422 status (i.e. to display the 'new' template)" do
-        post rooms_url, params: { room: invalid_attributes }
-        expect(response).to have_http_status(:unprocessable_entity)
-      end
-    end
   end
 
   describe "PATCH /update" do
     context "with valid parameters" do
-      let(:new_attributes) {
-        { log: 'XYZ' }
-      }
+      let(:new_attributes) { {} }
 
       it "updates the requested room" do
         room = Room.create! valid_attributes
@@ -113,14 +93,6 @@ RSpec.describe "/rooms", type: :request do
         patch room_url(room), params: { room: new_attributes }
         room.reload
         expect(response).to redirect_to(room_url(room, key: room.secret_key))
-      end
-    end
-
-    context "with invalid parameters" do
-      it "renders a response with 422 status (i.e. to display the 'edit' template)" do
-        room = Room.create! valid_attributes
-        patch room_url(room), params: { room: invalid_attributes }
-        expect(response).to have_http_status(:unprocessable_entity)
       end
     end
   end

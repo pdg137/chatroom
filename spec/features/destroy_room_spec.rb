@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 feature 'destroy room', type: :feature, js: true do
-  let!(:room) { Room.create!(log: 'AAABBBCCC') }
+  let!(:room) { Room.create! }
   let(:confirm_text) { 'Are you sure you want to delete this room?' }
 
   scenario 'prompts before deleting' do
