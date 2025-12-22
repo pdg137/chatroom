@@ -63,21 +63,29 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
     )
   end
 
-  it 'broadcasts a disconnect message when unsubscribed' do
-    subscribe room: room_identifier, secret_key: room_secret
+  it 'broadcasts connect and disconnect messages without persisting them' do
+    expect {
+      subscribe room: room_identifier, secret_key: room_secret
+    }.to have_broadcasted_to(room_identifier).with(chat: 'Someone connected.')
+
     expect {
       unsubscribe
     }.to have_broadcasted_to(room_identifier).with(chat: 'Someone disconnected.')
-  end
 
-  it 'does not persist connect or disconnect messages' do
     expect {
       subscribe room: room_identifier, secret_key: room_secret
-    }.not_to change { room_record.reload.chat_lines.count }
-
-    expect {
       unsubscribe
     }.not_to change { room_record.reload.chat_lines.count }
+  end
+
+  it 'silences logging for system broadcasts' do
+    logger = ActionCable.server.logger
+    allow(logger).to receive(:silence).and_call_original
+
+    subscribe room: room_identifier, secret_key: room_secret
+    unsubscribe
+
+    expect(logger).to have_received(:silence).at_least(:once)
   end
 
   it 'passes sender client id to notification delivery service' do

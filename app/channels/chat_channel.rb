@@ -16,12 +16,12 @@ class ChatChannel < ApplicationCable::Channel
 
     stream_from room_stream
     send_history
-    broadcast "#{nickname} connected.", persist: false
+    broadcast_system "#{nickname} connected."
     send_motd
   end
 
   def unsubscribed
-    broadcast "#{nickname} disconnected.", persist: false
+    broadcast_system "#{nickname} disconnected."
   end
 
   def say(data)
@@ -127,5 +127,11 @@ class ChatChannel < ApplicationCable::Channel
 
   def notify_subscribers(chat_line, sender_client_id)
     NotificationSubscription.deliver_for_room(room, chat_line, sender_client_id: sender_client_id)
+  end
+
+  def broadcast_system(message)
+    ActionCable.server.logger.silence do
+      ActionCable.server.broadcast(room_stream, { chat: message })
+    end
   end
 end
