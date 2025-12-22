@@ -11,6 +11,11 @@ class RoomsController < ApplicationController
 
   # GET /rooms/1 or /rooms/1.json
   def show
+    if params[:key].present?
+      store_key_cookie(params[:key])
+      return redirect_to room_path(@room), allow_other_host: false
+    end
+
     @webpush_public_key = webpush_public_key
   end
 
@@ -98,5 +103,13 @@ class RoomsController < ApplicationController
   def key_matches_cookie?
     cookie_key = KeyCookie.key_for(@room.id, cookies[:key])
     cookie_key.present? && secure_compare(@room.secret_key, cookie_key)
+  end
+
+  def store_key_cookie(key_value)
+    existing = cookies[:key].to_s.split(';').map(&:strip).reject(&:blank?)
+    entry = "#{@room.id}:#{key_value.downcase}"
+    unless existing.include?(entry)
+      cookies[:key] = (existing + [entry]).join(';')
+    end
   end
 end

@@ -30,6 +30,9 @@ RSpec.describe "/rooms", type: :request do
     it "renders a successful response with the correct key" do
       room = Room.create! valid_attributes
       get room_url(room, key: room.secret_key)
+      expect(response).to redirect_to(room_url(room))
+
+      follow_redirect!
       expect(response).to be_successful
     end
 

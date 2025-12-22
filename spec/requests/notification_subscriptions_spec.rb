@@ -27,6 +27,16 @@ RSpec.describe "room notification subscriptions", type: :request do
       expect(room.notification_subscriptions.last.client_identifier).to eq(client_id)
     end
 
+    it "creates a subscription when the key is stored in the cookie" do
+      cookies[:key] = "#{room.id}:#{key}"
+
+      expect {
+        post room_notification_subscription_path(room), params: subscription_payload, as: :json
+      }.to change { room.notification_subscriptions.count }.by(1)
+
+      expect(response).to have_http_status(:created)
+    end
+
     it "rejects missing keys" do
       post room_notification_subscription_path(room), params: subscription_payload, as: :json
       expect(response).to have_http_status(:not_found)
@@ -39,6 +49,16 @@ RSpec.describe "room notification subscriptions", type: :request do
     it "removes a subscription when the key matches" do
       expect {
         delete room_notification_subscription_path(room, key: key), params: subscription_payload, as: :json
+      }.to change { room.notification_subscriptions.count }.by(-1)
+
+      expect(response).to have_http_status(:no_content)
+    end
+
+    it "removes a subscription when the key is stored in the cookie" do
+      cookies[:key] = "#{room.id}:#{key}"
+
+      expect {
+        delete room_notification_subscription_path(room), params: subscription_payload, as: :json
       }.to change { room.notification_subscriptions.count }.by(-1)
 
       expect(response).to have_http_status(:no_content)
@@ -85,6 +105,20 @@ RSpec.describe "room notification subscriptions", type: :request do
       }
 
       expect(response).to have_http_status(:not_found)
+    end
+
+    it "updates focus state when the key is stored in the cookie" do
+      cookies[:key] = "#{room.id}:#{key}"
+
+      patch focus_room_notification_subscription_path(room), params: {
+        focus: {
+          client_id: 'client-focus',
+          focused: true
+        }
+      }
+
+      expect(response).to have_http_status(:no_content)
+      expect(subscription.reload.focused).to be(true)
     end
   end
 end

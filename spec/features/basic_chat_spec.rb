@@ -11,7 +11,10 @@ feature 'basic chat', type: :feature, js: true do
 
     expect(page).to have_css('#chat_input')
     room_url = current_url
-    expect(room_url).to match(/key=[0-9a-f]{8}$/) # hex key
+
+    # there should be no keys in the URL
+    expect(room_url).not_to match(/key=/)
+    expect(room_url).not_to match(/\?/)
 
     fill_in 'chat_input', with: '/nick Alice'
     click_button 'Say'

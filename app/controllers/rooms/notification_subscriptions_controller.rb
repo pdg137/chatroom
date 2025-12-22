@@ -53,8 +53,19 @@ class Rooms::NotificationSubscriptionsController < ApplicationController
 
   def require_room_secret_key
     provided_key = params[:key].to_s.downcase
-    unless provided_key.match?(/\A[0-9a-f]{8}\z/) && ActiveSupport::SecurityUtils.secure_compare(@room.secret_key, provided_key)
-      head :not_found
-    end
+    return if valid_secret_key?(provided_key) && secure_compare(@room.secret_key, provided_key)
+
+    cookie_key = KeyCookie.key_for(@room.id, cookies[:key])
+    return if cookie_key.present? && secure_compare(@room.secret_key, cookie_key)
+
+    head :not_found
+  end
+
+  def valid_secret_key?(value)
+    value.match?(/\A[0-9a-f]{8}\z/)
+  end
+
+  def secure_compare(expected, actual)
+    ActiveSupport::SecurityUtils.secure_compare(expected, actual)
   end
 end
