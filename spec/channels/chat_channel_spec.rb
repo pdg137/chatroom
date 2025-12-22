@@ -149,21 +149,4 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
     )
   end
 
-  it 'includes a status update when a player forms a word' do
-    allow(Room).to receive(:find_by).with(id: room_record.id).and_return(room_record)
-    allow(room_record).to receive(:try_steal).with('CAT').and_return(true)
-    allow(room_record).to receive(:play_word).with('Angela', 'CAT').and_return(true)
-    allow(room_record).to receive(:visible_letters).and_return(%w[R])
-    allow(room_record).to receive(:words).and_return({ 'Angela' => ['CAT'] })
-
-    subscribe room: room_identifier
-    allow(subscription.connection).to receive(:nickname) { 'Angela' }
-
-    expect {
-      perform :say, message: 'cat'
-    }.to have_broadcasted_to(room_identifier).with(
-      chat: 'Angela made CAT.',
-      status: "Visible letters: R\nAngela: CAT"
-    )
-  end
 end

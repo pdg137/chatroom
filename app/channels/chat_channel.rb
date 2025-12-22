@@ -1,5 +1,4 @@
 class ChatChannel < ApplicationCable::Channel
-  WORD_REGEX = /\A[A-Za-z]+\z/.freeze
   NICKNAME_REGEX = /\A[A-Za-z0-9]+\z/.freeze
   MOTD = 'Welcome to the chatroom! Type /help for help.'.freeze
   HELP_TEXT = <<~HELP.chomp.freeze
@@ -34,20 +33,11 @@ class ChatChannel < ApplicationCable::Channel
 
     return if !require_nick
 
-    if stripped_message.match?(WORD_REGEX) && room
-      word = stripped_message.upcase
-      if room.try_steal(word) && room.play_word(nickname, word)
-        broadcast "#{nickname} made #{word}.", include_status_update: true
-        return
-      end
-    end
-
     broadcast "#{nickname} said: #{stripped_message}"
   end
 
-  def broadcast(line, include_status_update: false)
+  def broadcast(line)
     message = { chat: line }
-    message[:status] = look_state if include_status_update
     ActionCable.server.broadcast(params[:room], message)
   end
 
