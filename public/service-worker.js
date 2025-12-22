@@ -7,7 +7,20 @@ self.addEventListener("push", function(event) {
     data: data.url || "/"
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(function(clientList) {
+      const targetUrl = options.data;
+      const focusedClient = clientList.find(function(client) {
+        return client.focused && (!targetUrl || client.url === targetUrl);
+      });
+
+      if (focusedClient) {
+        return;
+      }
+
+      return self.registration.showNotification(title, options);
+    })
+  );
 });
 
 self.addEventListener("notificationclick", function(event) {
