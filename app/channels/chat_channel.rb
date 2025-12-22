@@ -8,8 +8,7 @@ class ChatChannel < ApplicationCable::Channel
 
     Commands can be abbreviated like /n.
 
-    Type a word to attempt to make/steal that word. Anything
-    else will just be spoken in the chat.
+    Type anything else to chat with everyone in the room.
   HELP
 
   def subscribed
@@ -37,36 +36,10 @@ class ChatChannel < ApplicationCable::Channel
   end
 
   def broadcast(line)
-    message = { chat: line }
-    ActionCable.server.broadcast(params[:room], message)
+    ActionCable.server.broadcast(params[:room], { chat: line })
   end
 
   private
-
-  def look_state
-    visible_line = if room.visible_letters.present?
-                     "Visible letters: #{room.visible_letters.join(' ')}"
-                   else
-                     'Visible letters: (none)'
-                   end
-
-    word_lines = room.words.filter_map do |player, player_words|
-      next if player_words.empty?
-      "#{player}: #{player_words.join(' ')}"
-    end
-    word_lines = ['No words have been played yet.'] if word_lines.empty?
-
-    ([visible_line] + word_lines).join("\n")
-  end
-
-  def room
-    @room ||= find_room
-  end
-
-  def find_room
-    params[:room] =~ /^room-(\d+)$/
-    Room.find_by(id: $1.to_i)
-  end
 
   def handle_command(line)
     command, args = line.to_s.split(/\s+/, 2)
@@ -118,6 +91,6 @@ class ChatChannel < ApplicationCable::Channel
   end
 
   def send_motd
-    connection.transmit identifier: @identifier, message: { chat: MOTD, status: look_state }
+    connection.transmit identifier: @identifier, message: { chat: MOTD }
   end
 end

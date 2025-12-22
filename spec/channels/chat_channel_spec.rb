@@ -26,10 +26,7 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
 
     expect(connection).to have_received(:transmit).with(
       identifier: subscription.instance_variable_get(:@identifier),
-      message: {
-        chat: ChatChannel::MOTD,
-        status: "Visible letters: (none)\nNo words have been played yet."
-      }
+      message: { chat: ChatChannel::MOTD }
     )
   end
 
