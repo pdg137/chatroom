@@ -9,6 +9,10 @@ module ApplicationCable
       self.nickname = cookie_nickname || 'Someone'
     end
 
+    def room_secret_cookie
+      cookies[:key]
+    end
+
     private
 
     def cookie_nickname

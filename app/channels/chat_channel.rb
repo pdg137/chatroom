@@ -113,7 +113,10 @@ class ChatChannel < ApplicationCable::Channel
   end
 
   def secret_key_param
-    params[:secret_key].to_s.downcase
+    param_key = params[:secret_key].to_s.downcase
+    return param_key if param_key.match?(KeyCookie::SECRET_REGEX)
+
+    KeyCookie.key_for(room_id, connection.room_secret_cookie).to_s
   end
 
   def send_history

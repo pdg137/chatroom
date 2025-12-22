@@ -6,6 +6,7 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
   let(:websocket) { instance_double(ActionCable::Connection::WebSocket, transmit: nil) }
   let(:room_record) { Room.create!(secret_key: 'feedface') }
   let(:room_secret) { room_record.secret_key }
+  let(:room_secret) { room_record.secret_key }
 
   before do
     connect
@@ -213,4 +214,11 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
     )
   end
 
+  it 'allows subscription using the cookie-stored secret key' do
+    cookies[:key] = "#{room_record.id}:#{room_secret}"
+
+    subscribe room: room_identifier
+
+    expect(subscription).to have_stream_from(room_identifier)
+  end
 end

@@ -44,6 +44,24 @@ RSpec.describe "/rooms", type: :request do
       get room_url(room, key: 'deadbeef')
       expect(response).to have_http_status(:not_found)
     end
+
+    it "allows access when the key is stored in the cookie" do
+      room = Room.create! valid_attributes
+      cookies[:key] = "#{room.id}:#{room.secret_key}"
+
+      get room_url(room)
+
+      expect(response).to be_successful
+    end
+
+    it "denies access when the cookie key does not match" do
+      room = Room.create! valid_attributes
+      cookies[:key] = "#{room.id}:deadbeef"
+
+      get room_url(room)
+
+      expect(response).to have_http_status(:not_found)
+    end
   end
 
   describe "GET /new" do

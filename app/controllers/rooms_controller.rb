@@ -72,22 +72,31 @@ class RoomsController < ApplicationController
       params.fetch(:room, {}).permit
     end
 
-    def require_room_secret_key
-      provided_key = params[:key].to_s.downcase
-      unless valid_secret_key?(provided_key) && secure_compare(@room.secret_key, provided_key)
-        head :not_found
-      end
-    end
+  def require_room_secret_key
+    return if key_matches_param? || key_matches_cookie?
 
-    def valid_secret_key?(value)
-      value.match?(/\A[0-9a-f]{8}\z/)
-    end
+    head :not_found
+  end
+
+  def valid_secret_key?(value)
+    value.match?(/\A[0-9a-f]{8}\z/)
+  end
 
     def secure_compare(expected, actual)
       ActiveSupport::SecurityUtils.secure_compare(expected, actual)
     end
 
-    def webpush_public_key
-      Rails.application.config.x.webpush[:public_key].presence
-    end
+  def webpush_public_key
+    Rails.application.config.x.webpush[:public_key].presence
+  end
+
+  def key_matches_param?
+    provided_key = params[:key].to_s.downcase
+    valid_secret_key?(provided_key) && secure_compare(@room.secret_key, provided_key)
+  end
+
+  def key_matches_cookie?
+    cookie_key = KeyCookie.key_for(@room.id, cookies[:key])
+    cookie_key.present? && secure_compare(@room.secret_key, cookie_key)
+  end
 end
