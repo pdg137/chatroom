@@ -28,6 +28,7 @@
     data-room-secret="<%= @room.secret_key %>"
     data-subscription-url="<%= room_notification_subscription_path(@room, key: @room.secret_key) %>"
     data-vapid-key="<%= @webpush_public_key %>"
+    data-focus-url="<%= focus_room_notification_subscription_path(@room, key: @room.secret_key) %>"
   >
     <label for="chat_output">Chat</label><br>
     <textarea id="chat_output" style="width: 500px; height: 200px;" readonly></textarea><br>

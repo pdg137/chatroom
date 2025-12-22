@@ -3,6 +3,8 @@ class NotificationSubscription < ApplicationRecord
 
   validates :endpoint, :p256dh_key, :auth_key, presence: true
   validates :endpoint, uniqueness: true
+  validates :client_identifier, length: { maximum: 64 }, allow_blank: true
+  attribute :focused, :boolean, default: false
 
   scope :for_room, ->(room) { where(room: room) }
 
@@ -28,6 +30,16 @@ class NotificationSubscription < ApplicationRecord
     destroy if e.status == 410
   rescue StandardError => e
     Rails.logger&.warn("Webpush delivery failed: #{e.class}: #{e.message}")
+  end
+
+  def self.deliver_for_room(room, chat_line, sender_client_id: nil)
+    return unless push_available?
+    room.notification_subscriptions.find_each do |subscription|
+      next if subscription.focused?
+      next if sender_client_id.present? && subscription.client_identifier.present? && subscription.client_identifier == sender_client_id
+
+      subscription.deliver_chat_line(chat_line)
+    end
   end
 
   def self.push_available?

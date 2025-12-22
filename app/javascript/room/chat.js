@@ -4,7 +4,9 @@ const chatElement = $("#chat")
 const room = chatElement.data("room")
 const secretKey = chatElement.data("roomSecret")
 const subscriptionUrl = chatElement.data("subscriptionUrl")
+const focusUrl = chatElement.data("focusUrl")
 const vapidPublicKey = chatElement.data("vapidKey")
+const chatClientId = ensureChatClientId()
 const chat_channel = new Channels.ChatChannel(room, secretKey)
 const chatOutput = $("#chat_output")
 const subscribeButton = $("#chat_subscribe")
@@ -12,8 +14,25 @@ const unsubscribeButton = $("#chat_unsubscribe")
 const notificationStatus = $("#chat_notification_status")
 
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365 // 1 year
-const pushSupported = !!(window.Notification && 'serviceWorker' in navigator && 'PushManager' in window && vapidPublicKey && subscriptionUrl)
+const pushSupported = !!(window.Notification && 'serviceWorker' in navigator && 'PushManager' in window)
 let serviceWorkerRegistration = null
+let focusState = null
+let hasActiveSubscription = false
+
+function ensureChatClientId() {
+    const storageKey = "chatClientId"
+    try {
+        const existing = localStorage.getItem(storageKey)
+        if (existing) {
+            return existing
+        }
+        const newId = (crypto.randomUUID && crypto.randomUUID()) || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+        localStorage.setItem(storageKey, newId)
+        return newId
+    } catch (e) {
+        return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+    }
+}
 
 function normalizeMessage(data) {
     if (typeof data === "object" && data !== null) {
@@ -51,7 +70,7 @@ chat_channel.setListener(function(data) {
 function say_click() {
     const input = $("#chat_input")
     const message = input.val()
-    if(!chat_channel.say(message))
+    if(!chat_channel.say(message, chatClientId))
     {
         alert("failed to send message")
         return
@@ -78,6 +97,8 @@ if (pushSupported) {
     disableNotificationButtons("Notifications unsupported.")
 }
 
+setupFocusTracking()
+
 function disableNotificationButtons(message) {
     if (subscribeButton.length) {
         subscribeButton.prop("disabled", true)
@@ -101,6 +122,16 @@ async function initializeNotifications() {
 
     serviceWorkerRegistration = await navigator.serviceWorker.register('/service-worker.js')
     const subscription = await serviceWorkerRegistration.pushManager.getSubscription()
+
+    hasActiveSubscription = !!subscription
+
+    if (subscription) {
+        try {
+            await sendSubscriptionToServer(subscription, "POST")
+        } catch (error) {
+            console.error("Failed to sync subscription", error)
+        }
+    }
 
     updateNotificationButtons(!!subscription)
     subscribeButton.on("click", () => {
@@ -131,6 +162,9 @@ function updateNotificationButtons(isSubscribed) {
 }
 
 async function subscribeToNotifications() {
+    if (!vapidPublicKey || !subscriptionUrl) {
+        throw new Error("Missing push configuration")
+    }
     if (!serviceWorkerRegistration) {
         throw new Error("Service worker unavailable")
     }
@@ -149,7 +183,9 @@ async function subscribeToNotifications() {
 
     await sendSubscriptionToServer(subscription, "POST")
     updateNotificationButtons(true)
+    hasActiveSubscription = true
     setNotificationStatus("Notifications enabled.")
+    updateFocusState(document.visibilityState === "visible" && document.hasFocus())
 }
 
 async function unsubscribeFromNotifications() {
@@ -167,6 +203,7 @@ async function unsubscribeFromNotifications() {
     await sendSubscriptionToServer(subscription, "DELETE")
     await subscription.unsubscribe()
     updateNotificationButtons(false)
+    hasActiveSubscription = false
     setNotificationStatus("Notifications disabled.")
 }
 
@@ -181,7 +218,7 @@ async function sendSubscriptionToServer(subscription, method) {
             "Content-Type": "application/json",
             "X-CSRF-Token": getCsrfToken()
         },
-        body: JSON.stringify({ subscription: subscription.toJSON() })
+        body: JSON.stringify({ subscription: Object.assign({}, subscription.toJSON(), { client_id: chatClientId }) })
     })
 
     if (!response.ok && !(response.status === 204 && method === "DELETE")) {
@@ -204,4 +241,51 @@ function urlBase64ToUint8Array(base64String) {
         outputArray[i] = rawData.charCodeAt(i)
     }
     return outputArray
+}
+
+function setupFocusTracking() {
+    if (!focusUrl) {
+        return
+    }
+
+    const handleVisibilityChange = () => {
+        const isVisible = document.visibilityState === "visible" && document.hasFocus()
+        updateFocusState(isVisible)
+    }
+
+    window.addEventListener("focus", () => updateFocusState(true))
+    window.addEventListener("blur", () => updateFocusState(false))
+    document.addEventListener("visibilitychange", handleVisibilityChange)
+
+    updateFocusState(document.visibilityState === "visible" && document.hasFocus())
+}
+
+function updateFocusState(isFocused) {
+    if (focusState === isFocused) {
+        return
+    }
+    focusState = isFocused
+    sendFocusState(isFocused).catch((error) => {
+        console.error("Failed to update focus state", error)
+    })
+}
+
+async function sendFocusState(isFocused) {
+    if (!focusUrl || !hasActiveSubscription) {
+        return
+    }
+
+    await fetch(focusUrl, {
+        method: "PATCH",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": getCsrfToken()
+        },
+        body: JSON.stringify({
+            focus: {
+                client_id: chatClientId,
+                focused: isFocused
+            }
+        })
+    })
 }

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_02_05_130000) do
+ActiveRecord::Schema[8.0].define(version: 2025_02_05_132000) do
   create_table "chat_lines", force: :cascade do |t|
     t.integer "room_id", null: false
     t.text "message", null: false
@@ -27,6 +27,9 @@ ActiveRecord::Schema[8.0].define(version: 2025_02_05_130000) do
     t.text "auth_key", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "client_identifier"
+    t.boolean "focused", default: false, null: false
+    t.index ["client_identifier"], name: "index_notification_subscriptions_on_client_identifier"
     t.index ["endpoint"], name: "index_notification_subscriptions_on_endpoint", unique: true
     t.index ["room_id"], name: "index_notification_subscriptions_on_room_id"
   end

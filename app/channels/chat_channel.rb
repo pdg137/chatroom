@@ -27,6 +27,7 @@ class ChatChannel < ApplicationCable::Channel
   def say(data)
     message = data['message'].to_s
     stripped_message = message.strip
+    sender_client_id = data['client_id'].to_s.presence
 
     if stripped_message.start_with?('/')
       handle_command(stripped_message)
@@ -35,11 +36,12 @@ class ChatChannel < ApplicationCable::Channel
 
     return if !require_nick
 
-    broadcast "#{nickname} said: #{stripped_message}"
+    broadcast "#{nickname} said: #{stripped_message}", sender_client_id: sender_client_id
   end
 
-  def broadcast(line, persist: true)
-    room.chat_lines.create!(message: line) if persist
+  def broadcast(line, persist: true, sender_client_id: nil)
+    chat_line = room.chat_lines.create!(message: line) if persist
+    notify_subscribers(chat_line, sender_client_id) if chat_line
     ActionCable.server.broadcast(room_stream, { chat: line })
   end
 
@@ -118,5 +120,9 @@ class ChatChannel < ApplicationCable::Channel
     room.chat_lines.order(:created_at).each do |line|
       connection.transmit identifier: @identifier, message: { chat: line.message }
     end
+  end
+
+  def notify_subscribers(chat_line, sender_client_id)
+    NotificationSubscription.deliver_for_room(room, chat_line, sender_client_id: sender_client_id)
   end
 end

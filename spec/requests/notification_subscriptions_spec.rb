@@ -2,11 +2,13 @@ require 'rails_helper'
 
 RSpec.describe "room notification subscriptions", type: :request do
   let(:room) { Room.create! }
+  let(:client_id) { 'client-123' }
   let(:key) { room.secret_key }
   let(:subscription_payload) do
     {
       subscription: {
         endpoint: 'https://example.com/push/123',
+        client_id: client_id,
         keys: {
           p256dh: 'p256dh-key',
           auth: 'auth-key'
@@ -22,6 +24,7 @@ RSpec.describe "room notification subscriptions", type: :request do
       }.to change { room.notification_subscriptions.count }.by(1)
 
       expect(response).to have_http_status(:created)
+      expect(room.notification_subscriptions.last.client_identifier).to eq(client_id)
     end
 
     it "rejects missing keys" do
@@ -45,6 +48,41 @@ RSpec.describe "room notification subscriptions", type: :request do
       expect {
         delete room_notification_subscription_path(room, key: 'deadbeef'), params: subscription_payload, as: :json
       }.not_to change { room.notification_subscriptions.count }
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  describe "PATCH /rooms/:room_id/notification_subscription/focus" do
+    let!(:subscription) do
+      room.notification_subscriptions.create!(
+        endpoint: 'https://example.com/push/123',
+        p256dh_key: 'key',
+        auth_key: 'auth',
+        client_identifier: 'client-focus',
+        focused: false
+      )
+    end
+
+    it "updates focus state when identifiers match" do
+      patch focus_room_notification_subscription_path(room, key: key), params: {
+        focus: {
+          client_id: 'client-focus',
+          focused: true
+        }
+      }
+
+      expect(response).to have_http_status(:no_content)
+      expect(subscription.reload.focused).to be(true)
+    end
+
+    it "returns not found for unknown client ids" do
+      patch focus_room_notification_subscription_path(room, key: key), params: {
+        focus: {
+          client_id: 'missing',
+          focused: true
+        }
+      }
 
       expect(response).to have_http_status(:not_found)
     end

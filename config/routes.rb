@@ -1,6 +1,8 @@
 Rails.application.routes.draw do
   resources :rooms do
-    resource :notification_subscription, only: %i[create destroy], module: :rooms
+    resource :notification_subscription, only: %i[create destroy], module: :rooms do
+      patch :focus, on: :member
+    end
   end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 

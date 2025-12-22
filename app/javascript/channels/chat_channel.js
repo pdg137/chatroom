@@ -16,8 +16,8 @@ export class ChatChannel {
         )
     }
 
-    say(message) {
-        return this.channel.perform('say', {message: message})
+    say(message, clientId) {
+        return this.channel.perform('say', {message: message, client_id: clientId})
     }
 
     setListener(callback) {

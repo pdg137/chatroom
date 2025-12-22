@@ -79,6 +79,20 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
     }.not_to change { room_record.reload.chat_lines.count }
   end
 
+  it 'passes sender client id to notification delivery service' do
+    subscribe room: room_identifier, secret_key: room_secret
+    allow(subscription.connection).to receive(:nickname).and_return('Angela')
+    allow(NotificationSubscription).to receive(:deliver_for_room)
+
+    perform :say, message: 'Hello everyone', client_id: 'client-123'
+
+    expect(NotificationSubscription).to have_received(:deliver_for_room).with(
+      room_record,
+      kind_of(ChatLine),
+      sender_client_id: 'client-123'
+    )
+  end
+
   it 'broadcasts messages' do
     subscribe room: room_identifier, secret_key: room_secret
     allow(subscription.connection).to receive(:nickname) { 'Angela' }
