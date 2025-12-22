@@ -62,6 +62,16 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
     }.to have_broadcasted_to(room_identifier).with(chat: 'Someone disconnected.')
   end
 
+  it 'does not persist connect or disconnect messages' do
+    expect {
+      subscribe room: room_identifier
+    }.not_to change { room_record.reload.chat_lines.count }
+
+    expect {
+      unsubscribe
+    }.not_to change { room_record.reload.chat_lines.count }
+  end
+
   it 'broadcasts messages' do
     subscribe room: room_identifier
     allow(subscription.connection).to receive(:nickname) { 'Angela' }

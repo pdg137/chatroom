@@ -14,12 +14,12 @@ class ChatChannel < ApplicationCable::Channel
   def subscribed
     stream_from room_stream
     send_history
-    broadcast "#{nickname} connected."
+    broadcast "#{nickname} connected.", persist: false
     send_motd
   end
 
   def unsubscribed
-    broadcast "#{nickname} disconnected."
+    broadcast "#{nickname} disconnected.", persist: false
   end
 
   def say(data)
@@ -36,8 +36,8 @@ class ChatChannel < ApplicationCable::Channel
     broadcast "#{nickname} said: #{stripped_message}"
   end
 
-  def broadcast(line)
-    room.chat_lines.create!(message: line)
+  def broadcast(line, persist: true)
+    room.chat_lines.create!(message: line) if persist
     ActionCable.server.broadcast(room_stream, { chat: line })
   end
 
