@@ -30,6 +30,31 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
     )
   end
 
+  it 'sends existing chat lines to a new subscriber before broadcasting their join' do
+    room_record.chat_lines.create!(message: 'Earlier message')
+    room_record.chat_lines.create!(message: 'Another line')
+    allow(connection).to receive(:transmit)
+
+    subscribe room: room_identifier
+
+    identifier = subscription.instance_variable_get(:@identifier)
+
+    expect(connection).to have_received(:transmit).with(
+      identifier: identifier,
+      message: { chat: 'Earlier message' }
+    ).ordered
+
+    expect(connection).to have_received(:transmit).with(
+      identifier: identifier,
+      message: { chat: 'Another line' }
+    ).ordered
+
+    expect(connection).to have_received(:transmit).with(
+      identifier: identifier,
+      message: { chat: ChatChannel::MOTD }
+    )
+  end
+
   it 'broadcasts a disconnect message when unsubscribed' do
     subscribe room: room_identifier
     expect {
@@ -44,6 +69,17 @@ describe ChatChannel, type: :channel, connection: ApplicationCable::Connection d
     expect {
       perform :say, message: 'Hello everyone'
     }.to have_broadcasted_to(room_identifier).with(chat: 'Angela said: Hello everyone')
+  end
+
+  it 'persists each broadcast message' do
+    subscribe room: room_identifier
+    allow(subscription.connection).to receive(:nickname) { 'Angela' }
+
+    expect {
+      perform :say, message: 'Hello everyone'
+    }.to change { room_record.reload.chat_lines.count }.by(1)
+
+    expect(room_record.chat_lines.last.message).to eq('Angela said: Hello everyone')
   end
 
   it 'changes nickname with /nick and uses it for subsequent messages' do

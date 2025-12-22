@@ -12,7 +12,8 @@ class ChatChannel < ApplicationCable::Channel
   HELP
 
   def subscribed
-    stream_from params[:room]
+    stream_from room_stream
+    send_history
     broadcast "#{nickname} connected."
     send_motd
   end
@@ -36,7 +37,8 @@ class ChatChannel < ApplicationCable::Channel
   end
 
   def broadcast(line)
-    ActionCable.server.broadcast(params[:room], { chat: line })
+    room.chat_lines.create!(message: line)
+    ActionCable.server.broadcast(room_stream, { chat: line })
   end
 
   private
@@ -92,5 +94,23 @@ class ChatChannel < ApplicationCable::Channel
 
   def send_motd
     connection.transmit identifier: @identifier, message: { chat: MOTD }
+  end
+
+  def room
+    @room ||= Room.find(room_id)
+  end
+
+  def room_id
+    room_stream.split('-').last.to_i
+  end
+
+  def room_stream
+    params[:room]
+  end
+
+  def send_history
+    room.chat_lines.order(:created_at).each do |line|
+      connection.transmit identifier: @identifier, message: { chat: line.message }
+    end
   end
 end
